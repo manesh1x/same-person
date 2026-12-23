@@ -1,0 +1,18 @@
+[project]
+name = "same-person"
+version = "0.1.0"
+description = "Find records that describe the same person, without a shared ID or labeled examples"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools]
+packages = ["same_person"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
