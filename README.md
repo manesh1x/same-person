@@ -1,5 +1,7 @@
 # same-person
 
+[![tests](https://github.com/manesh1x/same-person/actions/workflows/test.yml/badge.svg)](https://github.com/manesh1x/same-person/actions/workflows/test.yml)
+
 Liz O'Neil and Elizabeth ONeil have the same phone number and birthdays one digit apart. Are they one person? This finds records that belong together when there is no shared ID, and it learns how without any labeled examples.
 
 ## Results
