@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>same-person</title>
+<meta name="description" content="Type in two records and see whether they are probably the same person, and why.">
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f4f8;--ink:#14151a;--soft:#5d6170;--line:#dcdee6;--blue:#1912cf;--warm:#c65a1e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101116;--panel:#1a1c24;--ink:#eceef5;--soft:#9ca1b2;--line:#2c2f3b;--blue:#8a93ff;--warm:#ff9a5c}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:44px 24px 64px}
+h1{font-size:36px;line-height:1.12;letter-spacing:-.03em;margin:0}.lede{color:var(--soft);max-width:62ch;margin:12px 0 22px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}.picks button{font:inherit;font-size:14px;color:inherit;background:var(--panel);border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+.picks button:hover{outline:2px solid var(--blue)}
+.row{display:grid;grid-template-columns:96px 1fr 1fr 1fr;gap:6px 16px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row.head{border:0;color:var(--soft);font-size:14px}.row label{font-size:15px;color:var(--soft)}
+input{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px}input:focus{outline:2px solid var(--blue);border-color:transparent}
+.ev{display:grid;grid-template-columns:1fr 92px;gap:12px;align-items:center;font-size:14px}.ev span{text-align:right;color:var(--soft)}
+.bar{position:relative;height:16px;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}.bar i{position:absolute;top:0;bottom:0;background:var(--blue);border-radius:0 4px 4px 0;left:50%}.bar i.no{background:var(--warm);left:auto;right:50%;border-radius:4px 0 0 4px}
+.answer{font-size:clamp(34px,6vw,54px);font-weight:650;letter-spacing:-.035em;line-height:1.1;margin:34px 0 4px}.why{margin:0;color:var(--soft);max-width:64ch}
+footer{color:var(--soft);font-size:14px;margin-top:48px;border-top:1px solid var(--line);padding-top:16px}a{color:var(--blue)}
+@media(max-width:700px){h1{font-size:30px}.row{grid-template-columns:1fr 1fr}.row label,.row .ev{grid-column:1/-1}.row.head span:first-child,.row.head span:last-child{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Are these the same person?</h1>
+  <p class="lede">Change anything below. Each field adds evidence for or against, and nobody set those weights by hand. They were learned from thousands of made-up records with no answers attached.</p>
+  <div class="picks" id="picks"></div>
+  <div id="rows"></div>
+  <p class="answer" id="answer" aria-live="polite"></p><p class="why" id="why"></p>
+  <footer>Every person here is invented, and nothing you type leaves this page. <a href="https://github.com/manesh1x/same-person">Code on GitHub</a></footer>
+</main>
+<script type="module">
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);e.append(...k);return e};
+// The same steps as text.py and match.py
+const clean=t=>t.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replaceAll("'",'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).join(' ');
+const formal=t=>{const n=clean(t);return D.nicknames[n]??n},digits=t=>t.replace(/\D/g,'').slice(-10);
+function jaro(a,b){if(a===b)return 1;if(!a||!b)return 0;const w=Math.max(0,Math.floor(Math.max(a.length,b.length)/2)-1),used=Array(b.length).fill(false),ma=[];
+  [...a].forEach((c,i)=>{for(let j=Math.max(0,i-w);j<Math.min(b.length,i+w+1);j++)if(!used[j]&&b[j]===c){used[j]=true;ma.push(c);break}});
+  if(!ma.length)return 0;const mb=[...b].filter((_,j)=>used[j]),m=ma.length,s=ma.filter((c,i)=>c!==mb[i]).length/2,q=(m/a.length+m/b.length+(m-s)/m)/3;let p=0;while(p<4&&a[p]&&a[p]===b[p])p++;return q+p*.1*(1-q)}
+function level(f,x,y){if(!x.trim()||!y.trim())return null;
+  if(f==='phone'){x=digits(x);y=digits(y);return x===y?2:x.slice(-7)===y.slice(-7)?1:0}
+  if(f==='birth'){if(x===y)return 2;const q=y.split('-');return x.split('-').filter((p,i)=>p===q[i]).length===2?1:0}
+  if(f==='email'){x=x.trim().toLowerCase();y=y.trim().toLowerCase();return x===y?2:x.split('@')[0]===y.split('@')[0]?1:0}
+  [x,y]=f==='first'?[formal(x),formal(y)]:[clean(x),clean(y)];return x===y?2:jaro(x,y)>=.88?1:0}
+const box={},ev={},NAMES={first:'First name',last:'Last name',birth:'Birthday',phone:'Phone',email:'Email',city:'City'},WORD=['different','close','same'];
+$('rows').append(h('div',{class:'row head'},h('span'),h('span',{},'Record A'),h('span',{},'Record B'),h('span',{},'Evidence against, or for')));
+for(const f of D.fields){box[f]=[0,1].map(n=>{const i=h('input',{'aria-label':`${NAMES[f]}, record ${'AB'[n]}`,autocomplete:'off',spellcheck:'false'});i.addEventListener('input',judge);return i});
+  ev[f]=h('div',{class:'ev'},h('div',{class:'bar'}),h('span'));$('rows').append(h('div',{class:'row'},h('label',{},NAMES[f]),...box[f],ev[f]))}
+function judge(){let total=Math.log2(D.prior/(1-D.prior)),best=null;const most=Math.max(...D.points.flat().map(Math.abs));
+  D.fields.forEach((f,i)=>{const v=level(f,box[f][0].value,box[f][1].value),p=v===null?0:D.points[i][v];total+=p;if(v!==null&&(!best||Math.abs(p)>Math.abs(best.p)))best={f,p,v};
+    ev[f].firstChild.replaceChildren(...(v===null?[]:[h('i',{class:p<0?'no':'',style:`width:${Math.max(1,Math.abs(p)/most*50)}%`})]));ev[f].lastChild.textContent=v===null?'missing':WORD[v]});
+  const chance=1/(1+2**-Math.max(-60,Math.min(60,total)));
+  $('answer').textContent=chance>=.9?'Yes, almost certainly':chance>=.5?'Probably, but check':chance>=.1?'Probably not':'No';
+  const shown=chance>.999?'more than 99.9%':chance<.001?'less than 0.1%':(chance*100).toFixed(1)+'%';
+  $('why').textContent=`Chance they match: ${shown}.`+(best?` The strongest clue is the ${NAMES[best.f].toLowerCase()}, which is ${WORD[best.v]}.`:'')+' Records are joined at 90%.'}
+for(const e of D.examples)$('picks').append(Object.assign(h('button',{type:'button'},e.name),{onclick(){load(e)}}));
+function load(e){D.fields.forEach((f,i)=>{box[f][0].value=e.a[i];box[f][1].value=e.b[i]});judge()}load(D.examples[0]);
+</script>
+</body>
+</html>

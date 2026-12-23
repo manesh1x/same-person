@@ -1,8 +1,10 @@
-# same-person
+![same-person](docs/header.png)
 
 [![tests](https://github.com/manesh1x/same-person/actions/workflows/test.yml/badge.svg)](https://github.com/manesh1x/same-person/actions/workflows/test.yml)
 
 Liz O'Neil and Elizabeth ONeil have the same phone number and birthdays one digit apart. Are they one person? This finds records that belong together when there is no shared ID, and it learns how without any labeled examples.
+
+**[Try it: compare two records and see why they match](https://manesh1x.github.io/same-person/)**
 
 ## Results
 
@@ -22,11 +24,20 @@ Plain Python, nothing to install.
 ```bash
 python -m same_person demo
 python -m same_person people.csv > grouped.csv
+python -m same_person page                       # the page linked above
 ```
 
 The file needs the columns `id, first, last, birth, phone, email, city`. Birthdays are `YYYY-MM-DD`.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    A[Records] --> B[Block<br/>5.6M pairs to 5,100]
+    B --> C[Compare<br/>field by field]
+    C --> D[Weigh<br/>learned, no labels]
+    D --> E[Group<br/>into people]
+```
 
 1. **Block.** Only compare records that share something cheap to look up, such as a phone number or a last name that sounds alike plus a birth year. That cuts 5.6 million pairs to about 5,100.
 2. **Compare.** Mark each field as same, close, different or missing. Names use Jaro-Winkler similarity, Soundex and a nickname list.

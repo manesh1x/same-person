@@ -7,6 +7,7 @@ import pytest
 
 from same_person.demo import make
 from same_person.match import Record, candidate_pairs, cluster, level, resolve
+from same_person.page import write
 from same_person.score import exact_match_baseline, pairwise
 from same_person.text import clean, digits, formal, jaro_winkler, soundex
 
@@ -85,3 +86,9 @@ def test_command_line_reads_a_file(tmp_path):
         out.writerows([r.id, r.first, r.last, r.birth, r.phone, r.email, r.city] for r in records)
     done = subprocess.run([sys.executable, "-m", "same_person", str(path)], capture_output=True, text=True, check=True)
     assert len(done.stdout.splitlines()) == len(records) + 1
+
+
+def test_page_is_written(tmp_path):
+    write(tmp_path / "index.html")
+    page = (tmp_path / "index.html").read_text()
+    assert "/*DATA*/null" not in page and "NaN" not in page

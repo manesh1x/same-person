@@ -1,12 +1,14 @@
-"""Command line: python -m same_person demo, or python -m same_person file.csv"""
+"""Command line: python -m same_person demo, or python -m same_person file.csv, or python -m same_person page"""
 
 import argparse
 import csv
 import sys
 import time
+from pathlib import Path
 
 from .demo import make
 from .match import FIELDS, Record, resolve
+from .page import write
 from .score import exact_match_baseline, pairwise
 
 
@@ -46,10 +48,17 @@ def run(path: str, threshold: float):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="same_person", description=__doc__)
-    parser.add_argument("source", help='"demo", or a CSV with columns id, first, last, birth, phone, email, city')
+    parser.add_argument("source", help='"demo", "page", or a CSV with columns id, first, last, birth, phone, email, city')
     parser.add_argument("--threshold", type=float, default=0.9, help="how sure to be before joining two records")
+    parser.add_argument("--html", type=Path, default=Path("docs/index.html"), help="with page: where to write it")
     args = parser.parse_args(argv)
-    demo() if args.source == "demo" else run(args.source, args.threshold)
+    if args.source == "demo":
+        demo()
+    elif args.source == "page":
+        write(args.html)
+        print(f"Page saved to {args.html}")
+    else:
+        run(args.source, args.threshold)
 
 
 if __name__ == "__main__":

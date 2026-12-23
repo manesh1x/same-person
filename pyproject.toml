@@ -11,6 +11,9 @@ dev = ["pytest", "ruff"]
 [tool.setuptools]
 packages = ["same_person"]
 
+[tool.setuptools.package-data]
+same_person = ["page.html"]
+
 [tool.ruff]
 line-length = 140
 
